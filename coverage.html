@@ -1,0 +1,426 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>handler: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">quake-log-reader/cmd/handler/terminal_handler.go (100.0%)</option>
+				
+				<option value="file1">quake-log-reader/cmd/main.go (0.0%)</option>
+				
+				<option value="file2">quake-log-reader/cross_cut/register.go (100.0%)</option>
+				
+				<option value="file3">quake-log-reader/internal/application/model/game_info.go (100.0%)</option>
+				
+				<option value="file4">quake-log-reader/internal/application/usecase/process_event.go (100.0%)</option>
+				
+				<option value="file5">quake-log-reader/internal/application/util/util.go (100.0%)</option>
+				
+				<option value="file6">quake-log-reader/mock/terminal_handler.go (100.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package handler
+
+import (
+        "bufio"
+        "encoding/json"
+        "fmt"
+        "os"
+        "quake-log-reader/internal/application/model"
+)
+
+type (
+        ProcessEvent interface {
+                Execute(logMessage string)
+                FinishOpenGames()
+                GetAllGamesResult() []*model.GameInfo
+        }
+
+        TerminalHandler struct {
+                processEvent ProcessEvent
+        }
+)
+
+func NewTerminalHandler(processEvent ProcessEvent) *TerminalHandler <span class="cov8" title="1">{
+        return &amp;TerminalHandler{
+                processEvent: processEvent,
+        }
+}</span>
+
+func (t *TerminalHandler) Execute() <span class="cov8" title="1">{
+        readFileLineByLine(t)
+        printReport(t)
+}</span>
+
+func readFileLineByLine(t *TerminalHandler) <span class="cov8" title="1">{
+        fmt.Println("Processing...")
+        scanner := bufio.NewScanner(os.Stdin)
+        for scanner.Scan() </span><span class="cov8" title="1">{
+                t.processEvent.Execute(scanner.Text())
+        }</span>
+        <span class="cov8" title="1">t.processEvent.FinishOpenGames()</span>
+}
+
+func printReport(t *TerminalHandler) <span class="cov8" title="1">{
+        report := t.processEvent.GetAllGamesResult()
+        fmt.Printf("Done, total matches: %v report below:\n", len(report))
+        _ = json.NewEncoder(os.Stdout).Encode(report)
+}</span>
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package main
+
+import (
+        "quake-log-reader/cmd/handler"
+        "quake-log-reader/cross_cut"
+)
+
+type (
+        InputHandler interface {
+                Execute()
+        }
+
+        Main struct {
+                inputHandler InputHandler
+        }
+)
+
+func main() <span class="cov0" title="0">{
+        reg := cross_cut.NewRegister()
+        terminalHandler := &amp;Main{
+                inputHandler: handler.NewTerminalHandler(reg.ProcessEventUseCase),
+        }
+        terminalHandler.inputHandler.Execute()
+}</span>
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package cross_cut
+
+import "quake-log-reader/internal/application/usecase"
+
+type Register struct {
+        ProcessEventUseCase *usecase.ProcessEventUseCase
+}
+
+func NewRegister() *Register <span class="cov8" title="1">{
+        return &amp;Register{
+                ProcessEventUseCase: usecase.NewProcessEventUseCase(),
+        }
+}</span>
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package model
+
+import "slices"
+
+type GameInfo struct {
+        TotalKills   int            `json:"total_kills"`
+        Players      []string       `json:"players"`
+        Kills        map[string]int `json:"kills"`
+        KillsByMeans map[string]int `json:"kills_by_means"`
+}
+
+func CreateGameInfo() *GameInfo <span class="cov8" title="1">{
+        return &amp;GameInfo{
+                Players:      make([]string, 0),
+                Kills:        make(map[string]int),
+                KillsByMeans: make(map[string]int),
+        }
+}</span>
+
+func (g *GameInfo) AddTotalPlayers(playerName string) <span class="cov8" title="1">{
+        if !slices.Contains(g.Players, playerName) </span><span class="cov8" title="1">{
+                g.Players = append(g.Players, playerName)
+        }</span>
+        <span class="cov8" title="1">if _, ok := g.Kills[playerName]; !ok </span><span class="cov8" title="1">{
+                g.Kills[playerName] = 0
+        }</span>
+}
+
+func (g *GameInfo) ProcessKills(playerName string, point int) <span class="cov8" title="1">{
+        totalPoints := g.Kills[playerName]
+        totalPoints += point
+        g.Kills[playerName] = totalPoints
+}</span>
+
+func (g *GameInfo) ProcessKillsByMean(mean string) <span class="cov8" title="1">{
+        totalPoints := g.KillsByMeans[mean]
+        totalPoints += 1
+        g.KillsByMeans[mean] = totalPoints
+}</span>
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package usecase
+
+import (
+        "quake-log-reader/internal/application/model"
+        "quake-log-reader/internal/application/util"
+        "strings"
+)
+
+type ProcessEventUseCase struct {
+        reports    []*model.GameInfo
+        actualGame *model.GameInfo
+}
+
+func NewProcessEventUseCase() *ProcessEventUseCase <span class="cov8" title="1">{
+        return &amp;ProcessEventUseCase{
+                reports: make([]*model.GameInfo, 0),
+        }
+}</span>
+
+func (pe *ProcessEventUseCase) Execute(logMessage string) <span class="cov8" title="1">{
+        if len(logMessage) == 0 </span><span class="cov8" title="1">{
+                return
+        }</span>
+        <span class="cov8" title="1">switch </span>{
+        case util.IsGameStarting(logMessage):<span class="cov8" title="1">
+                startNewGame(pe)</span>
+        case util.IsKillLog(logMessage):<span class="cov8" title="1">
+                processKillEvent(pe, logMessage)
+                pe.actualGame.TotalKills++</span>
+        }
+}
+
+func processKillEvent(pe *ProcessEventUseCase, logMessage string) <span class="cov8" title="1">{
+        killer, victim, cause := util.ExtractKillData(logMessage)
+        if !strings.EqualFold(util.WORLD, killer) </span><span class="cov8" title="1">{
+                pe.actualGame.AddTotalPlayers(killer)
+                pe.actualGame.AddTotalPlayers(victim)
+                if !strings.EqualFold(killer, victim) </span><span class="cov8" title="1">{
+                        pe.actualGame.ProcessKills(killer, 1)
+                }</span>
+        } else<span class="cov8" title="1"> {
+                pe.actualGame.AddTotalPlayers(victim)
+                pe.actualGame.ProcessKills(victim, -1)
+        }</span>
+        <span class="cov8" title="1">pe.actualGame.ProcessKillsByMean(cause)</span>
+}
+
+func startNewGame(pe *ProcessEventUseCase) <span class="cov8" title="1">{
+        if pe.actualGame != nil </span><span class="cov8" title="1">{
+                closeActualGame(pe)
+        }</span>
+        <span class="cov8" title="1">pe.actualGame = model.CreateGameInfo()</span>
+}
+
+func closeActualGame(pe *ProcessEventUseCase) <span class="cov8" title="1">{
+        if pe.actualGame != nil </span><span class="cov8" title="1">{
+                pe.reports = append(pe.reports, pe.actualGame)
+                pe.actualGame = nil
+        }</span>
+}
+
+func (pe *ProcessEventUseCase) GetAllGamesResult() []*model.GameInfo <span class="cov8" title="1">{
+        return pe.reports
+}</span>
+
+func (pe *ProcessEventUseCase) GetActualGame() *model.GameInfo <span class="cov8" title="1">{
+        return pe.actualGame
+}</span>
+
+func (pe *ProcessEventUseCase) FinishOpenGames() <span class="cov8" title="1">{
+        closeActualGame(pe)
+}</span>
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package util
+
+import (
+        "regexp"
+        "strings"
+)
+
+func IsGameStarting(logMessage string) bool <span class="cov8" title="1">{
+        return containsIgnoreCase(logMessage, INIT_GAME)
+}</span>
+
+func IsKillLog(logMessage string) bool <span class="cov8" title="1">{
+        return containsIgnoreCase(logMessage, KILL)
+}</span>
+
+func containsIgnoreCase(s, substr string) bool <span class="cov8" title="1">{
+        s = strings.ToLower(s)
+        substr = strings.ToLower(substr)
+        return strings.Contains(s, substr)
+}</span>
+
+func ExtractKillData(logMessage string) (string, string, string) <span class="cov8" title="1">{
+        re := regexp.MustCompile(`\d{1,2}:\d{2} Kill: (\d+) (\d+) (\d+): (.+?) killed (.+?) by ([^ ]+)`)
+        match := re.FindStringSubmatch(logMessage)
+        return strings.TrimSpace(match[4]), strings.TrimSpace(match[5]), strings.TrimSpace(match[6])
+}</span>
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">// Code generated by MockGen. DO NOT EDIT.
+// Source: cmd/handler/terminal_handler.go
+//
+// Generated by this command:
+//
+//        mockgen -source=cmd/handler/terminal_handler.go -package=mock
+//
+
+// Package mock is a generated GoMock package.
+package mock
+
+import (
+        model "quake-log-reader/internal/application/model"
+        reflect "reflect"
+
+        gomock "go.uber.org/mock/gomock"
+)
+
+// MockProcessEvent is a mock of ProcessEvent interface.
+type MockProcessEvent struct {
+        ctrl     *gomock.Controller
+        recorder *MockProcessEventMockRecorder
+}
+
+// MockProcessEventMockRecorder is the mock recorder for MockProcessEvent.
+type MockProcessEventMockRecorder struct {
+        mock *MockProcessEvent
+}
+
+// NewMockProcessEvent creates a new mock instance.
+func NewMockProcessEvent(ctrl *gomock.Controller) *MockProcessEvent <span class="cov8" title="1">{
+        mock := &amp;MockProcessEvent{ctrl: ctrl}
+        mock.recorder = &amp;MockProcessEventMockRecorder{mock}
+        return mock
+}</span>
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockProcessEvent) EXPECT() *MockProcessEventMockRecorder <span class="cov8" title="1">{
+        return m.recorder
+}</span>
+
+// Execute mocks base method.
+func (m *MockProcessEvent) Execute(logMessage string) <span class="cov8" title="1">{
+        m.ctrl.T.Helper()
+        m.ctrl.Call(m, "Execute", logMessage)
+}</span>
+
+// Execute indicates an expected call of Execute.
+func (mr *MockProcessEventMockRecorder) Execute(logMessage any) *gomock.Call <span class="cov8" title="1">{
+        mr.mock.ctrl.T.Helper()
+        return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Execute", reflect.TypeOf((*MockProcessEvent)(nil).Execute), logMessage)
+}</span>
+
+// FinishOpenGames mocks base method.
+func (m *MockProcessEvent) FinishOpenGames() <span class="cov8" title="1">{
+        m.ctrl.T.Helper()
+        m.ctrl.Call(m, "FinishOpenGames")
+}</span>
+
+// FinishOpenGames indicates an expected call of FinishOpenGames.
+func (mr *MockProcessEventMockRecorder) FinishOpenGames() *gomock.Call <span class="cov8" title="1">{
+        mr.mock.ctrl.T.Helper()
+        return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FinishOpenGames", reflect.TypeOf((*MockProcessEvent)(nil).FinishOpenGames))
+}</span>
+
+// GetAllGamesResult mocks base method.
+func (m *MockProcessEvent) GetAllGamesResult() []*model.GameInfo <span class="cov8" title="1">{
+        m.ctrl.T.Helper()
+        ret := m.ctrl.Call(m, "GetAllGamesResult")
+        ret0, _ := ret[0].([]*model.GameInfo)
+        return ret0
+}</span>
+
+// GetAllGamesResult indicates an expected call of GetAllGamesResult.
+func (mr *MockProcessEventMockRecorder) GetAllGamesResult() *gomock.Call <span class="cov8" title="1">{
+        mr.mock.ctrl.T.Helper()
+        return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetAllGamesResult", reflect.TypeOf((*MockProcessEvent)(nil).GetAllGamesResult))
+}</span>
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
